@@ -35,7 +35,7 @@
         "drupal/default_content": "^2.0@alpha",
         "drupal/devel": "^5.5",
         "ergebnis/composer-normalize": "^2.52",
-        "kanopi/shrubs": "^0.2.16",
+        "kanopi/shrubs": "^0.2.18",
         "mglaman/phpstan-drupal": "^2.1",
         "palantirnet/drupal-rector": "^1.1",
         "phpstan/extension-installer": "^1.4",
