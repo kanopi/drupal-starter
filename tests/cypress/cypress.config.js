@@ -1,5 +1,6 @@
 const { defineConfig } = require("cypress");
 const { downloadFile } = require("cypress-downloadfile/lib/addPlugin");
+const { botBypassPlugin } = require("./cypress/support/shrubs/pantheon/botBypassPlugin");
 
 module.exports = defineConfig({
   reporter: "cypress-multi-reporters",
@@ -21,12 +22,8 @@ module.exports = defineConfig({
   e2e: {
     responseTimeout: 20000,
     setupNodeEvents(on, config) {
-         on('task', {downloadFile})
+      on('task', {downloadFile})
+      return botBypassPlugin(config);
     },
-    env: {
-      "visitHeaders" : {
-        "Deterrence-Bypass" : "1"
-      }
-    }
   }
 });

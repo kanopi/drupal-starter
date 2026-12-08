@@ -129,8 +129,20 @@ jobs:
           name: Authorize terminus
           command: terminus -n auth:login --machine-token="$TERMINUS_TOKEN"
       - run:
+          # Both the current and next tokens are kept so Cypress can switch to
+          # next if current expires mid-run. The file sits outside
+          # tests/cypress so store_artifacts never uploads it.
+          name: Fetch GCDN bot-bypass tokens
+          command: |
+            terminus -n self:plugin:install pantheon-systems/terminus-gcdn-plugin:^0.5
+            terminus -n gcdn:bot-bypass "$TERMINUS_SITE" --format=json > /tmp/bot-bypass-tokens.json
+            echo 'export BOT_BYPASS_TOKENS_FILE=/tmp/bot-bypass-tokens.json' >> "$BASH_ENV"
+      - run:
+          # Fails here, before any test runs, if no token is usable.
           name: Prime Cache
-          command: curl -I "${SITE_URL}"
+          command: |
+            BOT_BYPASS_HEADER="$(node tests/cypress/cypress/support/shrubs/pantheon/botBypassHeader.js)"
+            curl -I -H "$BOT_BYPASS_HEADER" "${SITE_URL}"
       - run:
           name: Set Variables
           command: |
@@ -384,6 +396,8 @@ workflows:
                 site-id: *TERMINUS_SITE
                 store-as: LIGHTHOUSE_URL
           url: "${LIGHTHOUSE_URL}"
+          # Sends the site's GCDN bot-bypass token; needs TERMINUS_TOKEN.
+          pantheon-bypass-headers: *TERMINUS_SITE
           post-steps:
             - ci-tools/post-to-github-commit:
                 body: '@$(ls /opt/reports/*/comment.txt)'
@@ -398,6 +412,8 @@ workflows:
             - deploy-to-pantheon
           context: kanopi-code
           urls: "${PR_ENV_URL}"
+          # Sends the site's GCDN bot-bypass token; needs TERMINUS_TOKEN.
+          pantheon-bypass-headers: *TERMINUS_SITE
           # Replace the primary URL with a Pantheon multidev URL.
           pre-steps:
             - ci-tools/set-pantheon-url:
@@ -418,6 +434,8 @@ workflows:
             - deploy-to-pantheon
           context: kanopi-code
           url: "${PR_ENV_URL}"
+          # Sends the site's GCDN bot-bypass token; needs TERMINUS_TOKEN.
+          pantheon-bypass-headers: *TERMINUS_SITE
           # Replace the primary URL with a Pantheon multidev URL.
           pre-steps:
             - ci-tools/set-pantheon-url:
